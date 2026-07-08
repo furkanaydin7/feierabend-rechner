@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feierabend</title>
+<!-- PWA / Home-Bildschirm -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Feierabend">
+<meta name="theme-color" content="#EDEDEA">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23EB0000'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='-apple-system'>🕔</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #EDEDEA; --card: #FFF; --line: #D8D8D4; --field: #FAFAF8;
+    --ink: #141414; --mut: #8A8A85; --red: #EB0000; --green: #1A9E55;
+  }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+    display: flex; justify-content: center; min-height: 100vh;
+  }
+  .card {
+    width: 100%; max-width: 420px; background: var(--card); border-radius: 16px;
+    padding: 22px 20px 14px; box-shadow: 0 2px 16px rgba(0,0,0,.08); height: fit-content;
+  }
+  .eyebrow { display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.14em; font-weight:700; color:var(--mut); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .hero { text-align:center; margin:18px 0 24px; }
+  .hero-label { font-size:13px; color:var(--mut); }
+  #endTime {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size:62px; font-weight:700; line-height:1.05; color:var(--red);
+    font-variant-numeric: tabular-nums; letter-spacing:-.02em;
+  }
+  #heroSub { font-size:14px; color:#444; margin-top:4px; min-height:18px; }
+  .track { height:6px; background:var(--bg); border-radius:3px; margin-top:14px; overflow:hidden; }
+  #fill { height:100%; width:0; background:var(--red); border-radius:3px; transition:width .4s ease; }
+  .track-labels { display:flex; justify-content:space-between; font-size:11px; color:var(--mut); margin-top:6px; font-variant-numeric:tabular-nums; }
+  .section { margin-bottom:18px; }
+  label.h { display:block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); margin-bottom:8px; }
+  input[type=time] {
+    width:100%; font-size:20px; font-family:ui-monospace,monospace; padding:10px 14px;
+    border:1.5px solid var(--line); border-radius:10px; background:var(--field); color:var(--ink);
+  }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .preset {
+    padding:9px 13px; border-radius:10px; border:1.5px solid var(--line); background:var(--field);
+    font-size:14px; font-family:ui-monospace,monospace; color:var(--ink);
+  }
+  .preset.active { border-color:var(--red); background:#FDEDED; color:#B80000; font-weight:700; }
+  #sollCustom {
+    width:74px; padding:9px 8px; border-radius:10px; border:1.5px solid var(--line);
+    background:var(--field); font-size:14px; font-family:ui-monospace,monospace; text-align:center;
+  }
+  .break-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .break-head span { font-size:12px; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .break-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .break-name { font-size:14px; color:#444; flex:1; }
+  .step { width:36px; height:36px; border-radius:8px; border:1.5px solid var(--line); background:var(--field); font-size:18px; line-height:1; }
+  .bmin {
+    width:52px; padding:7px 4px; text-align:center; font-family:ui-monospace,monospace; font-size:15px;
+    border:1.5px solid var(--line); border-radius:8px; background:var(--field);
+  }
+  .min-l { font-size:12px; color:var(--mut); }
+  .rm { width:32px; height:32px; border:none; background:transparent; color:#B0B0AC; font-size:14px; }
+  .add {
+    width:100%; margin-top:2px; padding:9px; font-size:13px; font-weight:600;
+    border:1.5px dashed #C8C8C4; border-radius:10px; background:transparent; color:#666;
+  }
+  .footer { border-top:1px solid var(--bg); padding-top:10px; font-size:11px; color:#A0A09C; text-align:center; font-variant-numeric:tabular-nums; }
+  button { cursor:pointer; font-family:inherit; }
+  input::-webkit-inner-spin-button { display:none; }
+  input:focus, button:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="eyebrow"><span class="dot"></span>FEIERABEND-RECHNER</div>
+
+  <div class="hero">
+    <div class="hero-label" id="heroLabel">Feierabend um</div>
+    <div id="endTime">--:--</div>
+    <div id="heroSub"></div>
+    <div class="track"><div id="fill"></div></div>
+    <div class="track-labels">
+      <span id="lblStart">--:--</span><span id="lblPct">0 % geleistet</span><span id="lblEnd">--:--</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <label class="h" for="start">Arbeitsbeginn</label>
+    <input type="time" id="start" value="08:00">
+  </div>
+
+  <div class="section">
+    <label class="h">Sollzeit heute</label>
+    <div class="row" id="presets"></div>
+  </div>
+
+  <div class="section">
+    <div class="break-head">
+      <label class="h" style="margin:0">Pausen</label>
+      <span id="pauseSum"></span>
+    </div>
+    <div id="breaks"></div>
+    <button class="add" id="addBreak">+ Pause hinzufügen</button>
+  </div>
+
+  <div class="footer" id="footer"></div>
+</div>
+
+<script>
+const PRESETS = [
+  { label: "4 h 18", min: 258 },
+  { label: "8 h 00", min: 480 },
+  { label: "8 h 36", min: 516 },
+];
+
+// ── State (mit Persistenz) ──
+let state = { start: "08:00", soll: 516, sollCustom: "8:36", breaks: [30] };
+try {
+  const saved = JSON.parse(localStorage.getItem("feierabend") || "null");
+  if (saved && Array.isArray(saved.breaks)) state = saved;
+} catch (e) {}
+
+const save = () => { try { localStorage.setItem("feierabend", JSON.stringify(state)); } catch (e) {} };
+
+// ── Helpers ──
+const toMin = (t) => { const [h, m] = (t || "").split(":").map(Number); return isNaN(h) || isNaN(m) ? null : h * 60 + m; };
+const fmt = (min) => { const m = ((min % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const fmtDur = (min) => { const m = Math.abs(Math.round(min)); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; };
+const $ = (id) => document.getElementById(id);
+
+// ── Rendering ──
+function renderPresets() {
+  const box = $("presets");
+  box.innerHTML = "";
+  PRESETS.forEach((p) => {
+    const b = document.createElement("button");
+    b.className = "preset" + (state.soll === p.min ? " active" : "");
+    b.textContent = p.label;
+    b.onclick = () => {
+      state.soll = p.min;
+      state.sollCustom = Math.floor(p.min / 60) + ":" + String(p.min % 60).padStart(2, "0");
+      save(); renderPresets(); update();
+    };
+    box.appendChild(b);
+  });
+  const inp = document.createElement("input");
+  inp.id = "sollCustom"; inp.value = state.sollCustom; inp.placeholder = "h:mm";
+  inp.setAttribute("aria-label", "Eigene Sollzeit");
+  inp.oninput = () => {
+    state.sollCustom = inp.value;
+    const m = inp.value.match(/^(\d{1,2})[:.h\s](\d{1,2})$/);
+    if (m) { state.soll = +m[1] * 60 + +m[2]; save(); renderPresets2(); update(); }
+    else save();
+  };
+  box.appendChild(inp);
+}
+// nur Active-Klassen aktualisieren ohne Fokusverlust im Custom-Feld
+function renderPresets2() {
+  document.querySelectorAll(".preset").forEach((b, i) =>
+    b.classList.toggle("active", state.soll === PRESETS[i].min));
+}
+
+function renderBreaks() {
+  const box = $("breaks");
+  box.innerHTML = "";
+  state.breaks.forEach((min, i) => {
+    const row = document.createElement("div");
+    row.className = "break-row";
+
+    const name = document.createElement("span");
+    name.className = "break-name"; name.textContent = "Pause " + (i + 1);
+
+    const minus = document.createElement("button");
+    minus.className = "step"; minus.textContent = "−";
+    minus.setAttribute("aria-label", "5 Minuten weniger");
+    minus.onclick = () => { state.breaks[i] = Math.max(0, (state.breaks[i] || 0) - 5); save(); renderBreaks(); update(); };
+
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.min = 0; inp.className = "bmin"; inp.value = min;
+    inp.setAttribute("aria-label", "Pause " + (i + 1) + " in Minuten");
+    inp.oninput = () => { state.breaks[i] = inp.value === "" ? 0 : Math.max(0, +inp.value); save(); update(); };
+
+    const ml = document.createElement("span");
+    ml.className = "min-l"; ml.textContent = "min";
+
+    const plus = document.createElement("button");
+    plus.className = "step"; plus.textContent = "+";
+    plus.setAttribute("aria-label", "5 Minuten mehr");
+    plus.onclick = () => { state.breaks[i] = (state.breaks[i] || 0) + 5; save(); renderBreaks(); update(); };
+
+    const rm = document.createElement("button");
+    rm.className = "rm"; rm.textContent = "✕";
+    rm.setAttribute("aria-label", "Pause entfernen");
+    rm.onclick = () => { state.breaks.splice(i, 1); save(); renderBreaks(); update(); };
+
+    row.append(name, minus, inp, ml, plus, rm);
+    box.appendChild(row);
+  });
+}
+
+// ── Berechnung & Anzeige ──
+function update() {
+  const startMin = toMin(state.start);
+  const pauseTotal = state.breaks.reduce((s, b) => s + (+b || 0), 0);
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  $("pauseSum").textContent = "Total " + fmtDur(pauseTotal);
+
+  if (startMin == null) return;
+  const endMin = startMin + state.soll + pauseTotal;
+  const remaining = endMin - nowMin;
+  const done = remaining <= 0;
+
+  const worked = Math.min(nowMin - startMin - pauseTotal, state.soll);
+  const progress = Math.max(0, Math.min(1, worked / state.soll));
+
+  $("heroLabel").textContent = done ? "Feierabend war um" : "Feierabend um";
+  $("endTime").textContent = fmt(endMin);
+  $("endTime").style.color = done ? "var(--green)" : "var(--red)";
+  $("heroSub").textContent = done
+    ? "Zeit erreicht — schönen Feierabend! 🎉"
+    : nowMin < startMin
+      ? "Arbeitsbeginn erst um " + fmt(startMin)
+      : "noch " + fmtDur(remaining);
+  $("fill").style.width = progress * 100 + "%";
+  $("fill").style.background = done ? "var(--green)" : "var(--red)";
+  $("lblStart").textContent = fmt(startMin);
+  $("lblEnd").textContent = fmt(endMin);
+  $("lblPct").textContent = Math.round(progress * 100) + " % geleistet";
+  $("footer").textContent = "Jetzt: " + fmt(nowMin) + " · Sollzeit " + fmtDur(state.soll) + " + Pausen " + fmtDur(pauseTotal);
+}
+
+// ── Init ──
+$("start").value = state.start;
+$("start").oninput = (e) => { state.start = e.target.value; save(); update(); };
+$("addBreak").onclick = () => { state.breaks.push(15); save(); renderBreaks(); update(); };
+renderPresets();
+renderBreaks();
+update();
+setInterval(update, 15000);
+</script>
+</body>
+</html>
